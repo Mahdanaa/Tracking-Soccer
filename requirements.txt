@@ -1,9 +1,10 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 numpy
 opencv-python-headless
+onnx
 onnxruntime
 ultralytics
-supervision
+supervision==0.30.9
 torch
 torchvision
 transformers
