@@ -1,9 +1,18 @@
 import ast
 from pathlib import Path
+from urllib.request import urlretrieve
 
 import numpy as np
 
-from src.config import BALL_CONFIDENCE, CLASS_NAMES, CONFIDENCE, IMAGE_SIZE, MODEL_DIR, MODEL_IOU
+from src.config import (
+    BALL_CONFIDENCE,
+    CLASS_NAMES,
+    CONFIDENCE,
+    IMAGE_SIZE,
+    MODEL_DIR,
+    MODEL_IOU,
+    MODEL_RELEASE_BASE_URL,
+)
 from src.device import RuntimeDevice, preload_gpu_libraries, resolve_device
 
 CONTRACTS = {
@@ -49,6 +58,22 @@ def validate_session(name, session, runtime: RuntimeDevice | None = None) -> dic
             "providers": providers, "metadata": metadata, "warning": warning}
 
 
+def _ensure_model_file(name: str, path: Path) -> None:
+    if path.is_file():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    url = f"{MODEL_RELEASE_BASE_URL}/{path.name}"
+    temp_path = path.with_suffix(f"{path.suffix}.part")
+    try:
+        urlretrieve(url, temp_path)
+        temp_path.replace(path)
+    except Exception as error:
+        temp_path.unlink(missing_ok=True)
+        raise FileNotFoundError(
+            f"Place the original {name} model at {path} (auto-download from {url} failed: {error})"
+        ) from error
+
+
 class ModelStore:
     def __init__(self, directory: Path = MODEL_DIR, runtime: RuntimeDevice | None = None):
         self.directory = directory.resolve()
@@ -62,8 +87,7 @@ class ModelStore:
         if name in self.predictors:
             return self.predictors[name]
         path = self.directory / f"football-{name}-detection.onnx"
-        if not path.is_file():
-            raise FileNotFoundError(f"Place the original {name} model at {path}")
+        _ensure_model_file(name, path)
         cache_key = (str(path), name, self.runtime.key)
         cached = _MODEL_CACHE.get(cache_key)
         if cached is not None:

@@ -3,6 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_DIR = ROOT / "models"
+MODEL_RELEASE_BASE_URL = "https://github.com/Mahdanaa/Tracking-Soccer/releases/download/v1.0-models"
 SAMPLES = ROOT / "samples"
 OUTPUTS = ROOT / "outputs"
 UPLOADS_DIR = OUTPUTS / "_uploads"

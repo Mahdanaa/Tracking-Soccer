@@ -13,14 +13,18 @@ SIGLIP_MODEL_PATH = "google/siglip-base-patch16-224"
 
 @lru_cache(maxsize=2)
 def _load_siglip(device: str):
-    try:
-        processor = AutoImageProcessor.from_pretrained(SIGLIP_MODEL_PATH, local_files_only=True)
-        model = SiglipVisionModel.from_pretrained(
-            SIGLIP_MODEL_PATH, local_files_only=True
-        ).to(device).eval()
-        return processor, model
-    except OSError as error:
-        raise RuntimeError(f"SigLIP cache incomplete. Run the README setup for {SIGLIP_MODEL_PATH}.") from error
+    for local_only in (True, False):
+        try:
+            processor = AutoImageProcessor.from_pretrained(SIGLIP_MODEL_PATH, local_files_only=local_only)
+            model = SiglipVisionModel.from_pretrained(
+                SIGLIP_MODEL_PATH, local_files_only=local_only
+            ).to(device).eval()
+            return processor, model
+        except OSError as error:
+            if not local_only:
+                raise RuntimeError(
+                    f"SigLIP model could not be loaded or downloaded: {SIGLIP_MODEL_PATH}."
+                ) from error
 
 
 class TeamClassifier:
