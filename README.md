@@ -7,7 +7,7 @@
 
 ## 🔗 Referensi proyek
 
-Proyek ini mengadaptasi Roboflow Sports untuk menganalisis rekaman pertandingan dan mengekspor hasilnya sebagai video MP4. Kode pendukung Roboflow ada di `sports/`, sedangkan alur analisis aplikasi ada di `src/`. [Roboflow Sports](https://github.com/roboflow/sports)
+Proyek ini mengadaptasi Roboflow Sports untuk menganalisis rekaman pertandingan dan mengekspor hasilnya sebagai video MP4. Kode pendukung Roboflow ada di `sports/`, sedangkan alur analisis aplikasi ada di `src/`. Untuk deployment web di Streamlit Community Cloud, tersedia branch terpisah (`deploy/streamlit-cloud`). [Roboflow Sports](https://github.com/roboflow/sports)
 
 ---
 
@@ -19,7 +19,6 @@ Tracking-Soccer/
 ├── requirements.txt                          # Versi dependensi aplikasi
 ├── setup.py                                  # Metadata paket Python sports
 ├── README.md                                 # Panduan instalasi dan penggunaan
-├── INTEGRATION_CHANGELOG.md                  # Catatan integrasi, alasan teknis, dan benchmark
 ├── LICENSE                                   # Lisensi kode proyek
 ├── .gitignore                                # Aturan untuk berkas lokal dan hasil analisis
 ├── streamlit/
@@ -75,7 +74,7 @@ Tracking-Soccer/
     └── check_models.py                       # Diagnostik model dengan satu frame video
 ```
 
-Git membawa `.gitkeep` agar folder `models/`, `samples/`, dan `outputs/` tersedia setelah clone. Simpan model, video masukan, dan hasil analisis di folder lokal masing-masing. Langkah instalasi di bawah akan membuat `.venv/` untuk Python dan library proyek.
+Git membawa `.gitkeep` agar folder `models/`, `samples/`, dan `outputs/` tersedia setelah clone. Simpan model, video masukan, dan hasil analisis di folder lokal masing-masing. Folder `outputs/` menyimpan video hasil, `outputs/history.json` (riwayat analisis Streamlit), serta `outputs/_uploads/` (salinan upload sementara yang aman dihapus jika penyimpanan penuh). Parameter seperti threshold deteksi, smoothing minimap, dan batas upload (`UPLOAD_MB = 200`) dapat disesuaikan di `src/config.py`. Langkah instalasi di bawah akan membuat `.venv/` untuk Python dan library proyek.
 
 ---
 
@@ -83,24 +82,24 @@ Git membawa `.gitkeep` agar folder `models/`, `samples/`, dan `outputs/` tersedi
 
 ### 1. Siapkan Git dan Python
 
-Gunakan **Windows x64 dan Python 3.14** untuk mengikuti perintah PowerShell di bawah. Setup proyek telah diuji pada Windows 11 dengan Python 3.14.5. Koneksi internet dibutuhkan untuk mengunduh dependensi dan menyiapkan cache SigLIP.
+Gunakan **Python >= 3.12** (teruji pada Windows 11 dengan Python 3.13 / 3.14). Koneksi internet dibutuhkan untuk mengunduh dependensi dan menyiapkan cache SigLIP.
 
 ```powershell
 git --version
-py -3.14 --version
+python --version
 ```
 
-Jika `py` belum tersedia, jalankan `python --version`. Jika hasilnya Python 3.14, gunakan `python` untuk membuat virtual environment pada langkah 2. Unduh Git atau Python jika belum terpasang. [Git](https://git-scm.com/downloads) · [Python](https://www.python.org/downloads/)
+Unduh Git atau Python jika belum terpasang. [Git](https://git-scm.com/downloads) · [Python](https://www.python.org/downloads/)
 
 ### 2. Clone dan buat virtual environment
 
 ```powershell
 git clone https://github.com/Mahdanaa/Tracking-Soccer.git
 cd Tracking-Soccer
-py -3.14 -m venv .venv
+python -m venv .venv
 ```
 
-Jika memakai `python` langsung, perintah untuk langkah terakhir adalah `python -m venv .venv`. Jalankan perintah selanjutnya dari folder root proyek (`Tracking-Soccer/`).
+Jalankan perintah selanjutnya dari folder root proyek (`Tracking-Soccer/`).
 
 ### 3. Instal dependensi (otomatis menyesuaikan GPU/CPU)
 
@@ -125,13 +124,13 @@ Jika ingin memasang versi **CPU saja** secara manual, jalankan:
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Perintah di atas langsung memakai Python dari `.venv`, jadi bisa dijalankan tanpa mengaktifkan environment. Untuk mengaktifkannya di PowerShell, jalankan `.\.venv\Scripts\Activate.ps1`. Setelah itu, Anda bisa memakai `python` sebagai pengganti `.\.venv\Scripts\python.exe`.
+Perintah di atas langsung memakai Python dari `.venv`, jadi bisa dijalankan tanpa mengaktifkan environment. Untuk mengaktifkannya di PowerShell, jalankan `.\.venv\Scripts\Activate.ps1`. Di Linux/macOS, ganti `.\.venv\Scripts\python.exe` menjadi `.venv/bin/python` dan `.\.venv\Scripts\hf.exe` menjadi `.venv/bin/hf`.
 
 Dependensi proyek sudah mencakup Streamlit, ONNX Runtime, OpenCV, dan `imageio-ffmpeg` untuk ekspor MP4.
 
 ### 4. Masukkan model ONNX dan siapkan video
 
-Salin tiga berkas ONNX yang disediakan oleh tim proyek ke `models/`. Pertahankan nama berkas agar aplikasi dapat menemukannya.
+Unduh tiga berkas ONNX dari [GitHub Release `v1.0-models`](https://github.com/Mahdanaa/Tracking-Soccer/releases/tag/v1.0-models) lalu salin ke folder `models/`. Pertahankan nama berkas agar aplikasi dapat menemukannya.
 
 | Berkas                           | Fungsi                                     |
 | -------------------------------- | ------------------------------------------ |
@@ -167,15 +166,15 @@ Jalankan sekali untuk memakai **Team Classification**, **Radar**, atau **Full Ma
 
 ### Pilihan mode
 
-| Mode                    | Hasil                                                                            |
-| ----------------------- | -------------------------------------------------------------------------------- |
-| **Pitch Detection**     | Menggambar landmark dan garis acuan lapangan.                                    |
-| **Player Detection**    | Menggambar kotak, kelas, dan confidence untuk pemain, kiper, wasit, serta bola.  |
-| **Ball Detection**      | Menampilkan posisi bola yang terdeteksi dan jejaknya.                            |
-| **Player Tracking**     | Menampilkan ID pemain, kiper, dan wasit dengan ByteTrack.                        |
-| **Team Classification** | Mengelompokkan pemain berdasarkan jersey dan memberi warna tim.                  |
-| **Radar**               | Menampilkan ID dan warna tim, serta memetakan posisi pemain ke minimap.          |
-| **Full Match Analysis** | Menjalankan Radar sekaligus menampilkan jejak bola dan posisi bola pada minimap. |
+| Mode                    | Nilai CLI (`--mode`)   | Hasil                                                                            |
+| ----------------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| **Pitch Detection**     | `PITCH_DETECTION`      | Menggambar landmark dan garis acuan lapangan.                                    |
+| **Player Detection**    | `PLAYER_DETECTION`     | Menggambar kotak, kelas, dan confidence untuk pemain, kiper, wasit, serta bola.  |
+| **Ball Detection**      | `BALL_DETECTION`       | Menampilkan posisi bola yang terdeteksi dan jejaknya.                            |
+| **Player Tracking**     | `PLAYER_TRACKING`      | Menampilkan ID pemain, kiper, dan wasit dengan ByteTrack.                        |
+| **Team Classification** | `TEAM_CLASSIFICATION`  | Mengelompokkan pemain berdasarkan jersey dan memberi warna tim.                  |
+| **Radar**               | `RADAR` *(default CLI)*| Menampilkan ID dan warna tim, serta memetakan posisi pemain ke minimap.          |
+| **Full Match Analysis** | `FULL_MATCH_ANALYSIS`  | Menjalankan Radar sekaligus menampilkan jejak bola dan posisi bola pada minimap. |
 
 Mode Radar dan Full Match Analysis menstabilkan kalibrasi lapangan antarframe dan mempertahankan proyeksi terakhir saat kamera bergerak cepat agar minimap tampil mulus tanpa berkedip.
 
@@ -191,7 +190,7 @@ Simpan MP4 sebagai `samples/pertandingan.mp4`, atau ganti nilai `--source_video_
   --no_preview
 ```
 
-Gunakan nama output baru setiap analisis. Secara default CLI memakai `--device auto` (deteksi GPU/CPU otomatis); tambahkan `--device cpu` jika ingin memaksa CPU. Hapus `--no_preview` untuk membuka preview setelah proses selesai. Untuk melihat nama mode dan argumen lainnya, jalankan `.\.venv\Scripts\python.exe cli.py --help`.
+Gunakan nama output baru setiap analisis. Secara default CLI memakai `--device auto` (pilihan: `auto`, `cpu`, `cuda`, `mps`) dan `--mode RADAR`. Hapus `--no_preview` untuk membuka preview setelah proses selesai. Untuk melihat semua argumen lainnya, jalankan `.\.venv\Scripts\python.exe cli.py --help`.
 
 ---
 
